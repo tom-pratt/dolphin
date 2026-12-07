@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -37,6 +39,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,6 +50,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -95,6 +99,7 @@ fun HomeScreen(
     onViewOptionsClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onNetplayClick: () -> Unit,
+    onAddGamesClick: () -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
     val platforms by viewModel.platforms.collectAsStateWithLifecycle()
@@ -107,6 +112,7 @@ fun HomeScreen(
         onViewOptionsClick = onViewOptionsClick,
         onSettingsClick = onSettingsClick,
         onNetplayClick = onNetplayClick,
+        onAddGamesClick = onAddGamesClick,
     )
 }
 
@@ -118,6 +124,7 @@ private fun HomeScreen(
     onViewOptionsClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onNetplayClick: () -> Unit,
+    onAddGamesClick: () -> Unit,
 ) {
     val navigationDimensions = when (viewOptions.navigationSize) {
         NavigationSize.Small -> HomeScreenStyle.current.smallNavigation
@@ -169,7 +176,7 @@ private fun HomeScreen(
                 MoreAction.Settings -> onSettingsClick()
                 MoreAction.Netplay -> onNetplayClick()
                 MoreAction.About -> showAbout = true
-                MoreAction.AddGames,
+                MoreAction.AddGames -> onAddGamesClick()
                 MoreAction.WiiSystem -> Unit
             }
         },
@@ -182,30 +189,37 @@ private fun HomeScreen(
             ),
             modifier = Modifier.fillMaxSize()
         ) { page ->
-            val layoutDirection = LocalLayoutDirection.current
-            val coverPadding = HomeScreenStyle.current.coverPadding
-            LazyVerticalGrid(
-                state = scrollStates[page],
-                columns = GridCells.Adaptive(minSize = HomeScreenStyle.current.minCoverWidth),
-                contentPadding = PaddingValues(
-                    start = (contentPadding.calculateStartPadding(layoutDirection) - coverPadding)
-                        .coerceAtLeast(0.dp),
-                    top = contentPadding.calculateTopPadding(),
-                    end = (contentPadding.calculateEndPadding(layoutDirection) - coverPadding)
-                        .coerceAtLeast(0.dp),
-                    bottom = (contentPadding.calculateBottomPadding() - coverPadding)
-                        .coerceAtLeast(0.dp),
-                ),
-                horizontalArrangement = Arrangement.spacedBy(HomeScreenStyle.current.coverSpacing),
-                verticalArrangement = Arrangement.spacedBy(HomeScreenStyle.current.coverSpacing),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                val gameFiles = platforms[page].games
-                items(gameFiles, key = { it.getPath() }) { gameFile ->
-                    GameItem(
-                        gameFile = gameFile,
-                        showTitle = viewOptions.showTitles,
-                    )
+            val gameFiles = platforms[page].games
+            if (gameFiles.isEmpty()) {
+                EmptyGames(
+                    onAddGamesClick = onAddGamesClick,
+                    modifier = Modifier.padding(contentPadding),
+                )
+            } else {
+                val layoutDirection = LocalLayoutDirection.current
+                val coverPadding = HomeScreenStyle.current.coverPadding
+                LazyVerticalGrid(
+                    state = scrollStates[page],
+                    columns = GridCells.Adaptive(minSize = HomeScreenStyle.current.minCoverWidth),
+                    contentPadding = PaddingValues(
+                        start = (contentPadding.calculateStartPadding(layoutDirection) - coverPadding)
+                            .coerceAtLeast(0.dp),
+                        top = contentPadding.calculateTopPadding(),
+                        end = (contentPadding.calculateEndPadding(layoutDirection) - coverPadding)
+                            .coerceAtLeast(0.dp),
+                        bottom = (contentPadding.calculateBottomPadding() - coverPadding)
+                            .coerceAtLeast(0.dp),
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(HomeScreenStyle.current.coverSpacing),
+                    verticalArrangement = Arrangement.spacedBy(HomeScreenStyle.current.coverSpacing),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(gameFiles, key = { it.getPath() }) { gameFile ->
+                        GameItem(
+                            gameFile = gameFile,
+                            showTitle = viewOptions.showTitles,
+                        )
+                    }
                 }
             }
         }
@@ -556,6 +570,33 @@ private fun MoreMenu(
                 modifier = Modifier
                     .padding(horizontal = HomeScreenStyle.current.menuItemInset)
                     .clip(RoundedCornerShape(HomeScreenStyle.current.menuItemCornerRadius)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyGames(
+    onAddGamesClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.fillMaxSize(),
+    ) {
+        TextButton(
+            onClick = onAddGamesClick,
+            contentPadding = PaddingValues(start = 32.dp, top = 24.dp, end = 40.dp, bottom = 24.dp),
+        ) {
+            Icon(
+                painter = painterResource(MoreAction.AddGames.icon),
+                contentDescription = null,
+                modifier = Modifier.size(28.dp),
+            )
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(
+                text = stringResource(R.string.more_action_add_games),
+                style = MaterialTheme.typography.titleLarge,
             )
         }
     }
