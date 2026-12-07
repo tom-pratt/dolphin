@@ -86,31 +86,6 @@ import org.dolphinemu.dolphinemu.ui.components.rememberFloatingNavigationBarStat
 import org.dolphinemu.dolphinemu.ui.theme.DolphinTheme
 import org.dolphinemu.dolphinemu.utils.CoilUtils
 
-sealed class NavigationPosition {
-    data object Bottom : NavigationPosition()
-
-    data class Side(val edge: Edge) : NavigationPosition()
-
-    enum class Edge { Start, End }
-}
-
-enum class NavigationSize {
-    Small,
-    SmallCompact,
-    Large,
-    LargeCompact,
-}
-
-private val NAVIGATION_POSITION: NavigationPosition =
-//    NavigationPosition.Side(NavigationPosition.Edge.End)
-    NavigationPosition.Bottom
-
-private val NAVIGATION_SIZE = NavigationSize.Small
-
-private val NAVIGATION_STYLE = FloatingNavigationBarStyle.Separated
-
-private const val SHOW_TOP_BAR_MORE_ACTION = false
-
 @Composable
 fun HomeScreen(
     onTitleClick: () -> Unit,
@@ -118,12 +93,11 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel(),
 ) {
     val platforms by viewModel.platforms.collectAsStateWithLifecycle()
+    val viewOptions by viewModel.viewOptions.collectAsStateWithLifecycle()
 
     HomeScreen(
         platforms = platforms,
-        navigationPosition = NAVIGATION_POSITION,
-        navigationSize = NAVIGATION_SIZE,
-        navigationStyle = NAVIGATION_STYLE,
+        viewOptions = viewOptions,
         onTitleClick = onTitleClick,
         onViewOptionsClick = onViewOptionsClick,
     )
@@ -132,13 +106,11 @@ fun HomeScreen(
 @Composable
 private fun HomeScreen(
     platforms: List<Platform>,
-    navigationPosition: NavigationPosition,
-    navigationSize: NavigationSize,
-    navigationStyle: FloatingNavigationBarStyle,
+    viewOptions: ViewOptions,
     onTitleClick: () -> Unit,
     onViewOptionsClick: () -> Unit,
 ) {
-    val navigationDimensions = when (navigationSize) {
+    val navigationDimensions = when (viewOptions.navigationSize) {
         NavigationSize.Small -> HomeScreenStyle.current.smallNavigation
         NavigationSize.SmallCompact -> HomeScreenStyle.current.smallCompactNavigation
         NavigationSize.Large -> HomeScreenStyle.current.largeNavigation
@@ -171,9 +143,10 @@ private fun HomeScreen(
                 }
             }
         },
-        navigationPosition = navigationPosition,
+        navigationPosition = viewOptions.navigationPosition,
         navigationDimensions = navigationDimensions,
-        navigationStyle = navigationStyle,
+        navigationStyle = viewOptions.navigationStyle,
+        showTopBarMoreAction = viewOptions.showTopBarMoreAction,
         onTitleClick = onTitleClick,
         onViewOptionsClick = onViewOptionsClick,
     ) { contentPadding ->
@@ -220,6 +193,7 @@ private fun MainLayout(
     navigationPosition: NavigationPosition,
     navigationDimensions: FloatingNavigationBarDimensions,
     navigationStyle: FloatingNavigationBarStyle,
+    showTopBarMoreAction: Boolean,
     onTitleClick: () -> Unit,
     onViewOptionsClick: () -> Unit,
     games: @Composable (contentPadding: PaddingValues) -> Unit,
@@ -237,6 +211,7 @@ private fun MainLayout(
                 navigationEdge,
                 navigationDimensions,
                 navigationStyle,
+                showTopBarMoreAction,
                 onViewOptionsClick,
             )
         }
@@ -265,7 +240,7 @@ private fun MainLayout(
                         }
                     },
                     actions = {
-                        if (SHOW_TOP_BAR_MORE_ACTION) {
+                        if (showTopBarMoreAction) {
                             TopBarMoreButton(onViewOptionsClick)
                         }
                     },
@@ -313,6 +288,7 @@ private fun MainLayout(
                         orientation = FloatingNavigationBarOrientation.Horizontal,
                         dimensions = navigationDimensions,
                         style = navigationStyle,
+                        showTopBarMoreAction = showTopBarMoreAction,
                         onViewOptionsClick = onViewOptionsClick,
                         menuOffset = DpOffset(0.dp, -HomeScreenStyle.current.menuAnchorSpacing),
                         modifier = Modifier
@@ -331,6 +307,7 @@ private fun MainLayout(
                 navigationEdge,
                 navigationDimensions,
                 navigationStyle,
+                showTopBarMoreAction,
                 onViewOptionsClick,
             )
         }
@@ -345,6 +322,7 @@ private fun SideNavigation(
     edge: NavigationPosition.Edge,
     navigationDimensions: FloatingNavigationBarDimensions,
     navigationStyle: FloatingNavigationBarStyle,
+    showTopBarMoreAction: Boolean,
     onViewOptionsClick: () -> Unit,
 ) {
     // Shift the menu sideways so it doesn't cover the nav bar
@@ -377,6 +355,7 @@ private fun SideNavigation(
             orientation = FloatingNavigationBarOrientation.Vertical,
             dimensions = navigationDimensions,
             style = navigationStyle,
+            showTopBarMoreAction = showTopBarMoreAction,
             onViewOptionsClick = onViewOptionsClick,
             menuOffset = DpOffset(menuOffsetX, 0.dp),
         )
@@ -391,6 +370,7 @@ private fun NavigationBar(
     orientation: FloatingNavigationBarOrientation,
     dimensions: FloatingNavigationBarDimensions,
     style: FloatingNavigationBarStyle,
+    showTopBarMoreAction: Boolean,
     onViewOptionsClick: () -> Unit,
     menuOffset: DpOffset,
     modifier: Modifier = Modifier,
@@ -405,7 +385,7 @@ private fun NavigationBar(
         orientation = orientation,
         style = style,
         actions = {
-            if (!SHOW_TOP_BAR_MORE_ACTION) {
+            if (!showTopBarMoreAction) {
                 Box {
                     Action(
                         onClick = { moreOpen = true },
